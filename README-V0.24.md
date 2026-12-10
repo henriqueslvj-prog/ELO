@@ -6,3 +6,7 @@
 - **Cargo**: campo em Usuários (novo/editar). Aparece abaixo do nome na assinatura do PDF; sem cargo, mostra o perfil de acesso.
 - **Calendário**: lançamento de férias, folgas, ausências e eventos por pessoa; feriados nacionais (fixos e móveis: Carnaval, Sexta-feira Santa, Páscoa, Corpus Christi) e datas mundiais destacados; alerta de sobreposição de férias.
 - Permissões: módulo "Calendário" em Usuários → Permissões.
+
+## Ajustes V0.24.1
+- Calendário: layout reorganizado (barra superior, grade mensal, painel lateral); campo **Funcionário** agora é texto livre.
+- Demandas: botão ✓ marca/reabre como **Concluída**. Solicitações: botão ✓ marca/reabre como **Realizada** (novo status — rode o SQL atualizado).
