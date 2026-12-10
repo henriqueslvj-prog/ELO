@@ -1269,27 +1269,57 @@ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 @media(max-width:960px){.lgArt::after{display:none}}
 .app .topBrand img{width:auto;height:26px;border-radius:0}
 
-/* ===== V0.24 Calendário ===== */
-.calPage{display:grid;gap:14px}
-.calBar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
-.calNav{display:flex;align-items:center;gap:8px}.calNav h2{margin:0 8px;font-size:20px;min-width:170px;text-align:center}
-.calTools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.calChk{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
-.lg{width:10px;height:10px;border-radius:3px;display:inline-block}.lg.nac,.calHol.nac,.calLine.nac b{background:#c2410c}.lg.mun,.calHol.mun{background:#2563eb}
-.calLayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
-.calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line,#2a3138);border:1px solid var(--line,#2a3138);border-radius:12px;overflow:hidden}
-.calDow{background:rgba(127,127,127,.12);padding:8px;font-size:12px;font-weight:600;text-align:center}
-.calCell{background:var(--panel,#12171c);color:inherit;border:0;min-height:96px;padding:6px;display:flex;flex-direction:column;gap:3px;text-align:left;cursor:pointer;font:inherit;overflow:hidden}
-.calCell.empty{background:rgba(127,127,127,.06);cursor:default}.calCell.wk{background:rgba(127,127,127,.08)}
-.calCell.hNac{box-shadow:inset 0 0 0 2px rgba(194,65,12,.55)}.calCell.conflict{box-shadow:inset 0 0 0 2px rgba(220,38,38,.7)}
-.calCell.today .calNum{background:#08804f;color:#fff}.calCell.sel{outline:2px solid #1fb575;outline-offset:-2px}
-.calNum{font-size:12px;font-weight:700;width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
-.calHol,.calEv{font-size:11px;line-height:1.25;padding:2px 5px;border-radius:5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== V0.24 Calendário (revisado) ===== */
+.calPage{--cal-line:rgba(255,255,255,.09);--cal-bg:#0f1318;--cal-soft:rgba(255,255,255,.035);--cal-txt:#e6eaee;--cal-dim:#8b939d;display:flex;flex-direction:column;gap:16px;width:100%;max-width:1320px;margin:0 auto;color:var(--cal-txt)}
+.app.light .calPage{--cal-line:#dfe3e8;--cal-bg:#fff;--cal-soft:#f3f5f7;--cal-txt:#1b222b;--cal-dim:#5b6673}
+.calBar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--cal-line);border-radius:14px;background:var(--cal-bg)}
+.calNav{display:flex;align-items:center;gap:8px}
+.calNav h2{margin:0 6px;font-size:19px;font-weight:700;min-width:178px;text-align:center;letter-spacing:-.2px}
+.calNav .secondary{height:36px;min-width:36px;padding:0 12px;display:inline-grid;place-items:center}
+.calTools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.calTools .primary{height:38px;display:inline-flex;align-items:center;gap:7px;padding:0 16px;white-space:nowrap}
+.calChk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--cal-dim);cursor:pointer;user-select:none}
+.calChk input{margin:0;accent-color:#1fb575}
+.calDot{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px}
+.calDot.nac{background:#d9591f}.calDot.mun{background:#3b82f6}
+.calLayout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+.calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--cal-line);border-radius:14px;overflow:hidden;background:var(--cal-bg)}
+.calDow{padding:10px 8px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;text-align:center;color:var(--cal-dim);background:var(--cal-soft);border-bottom:1px solid var(--cal-line)}
+.calCell{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:104px;padding:7px;border:0;border-right:1px solid var(--cal-line);border-bottom:1px solid var(--cal-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;transition:background .15s}
+.calCell:nth-child(7n){border-right:0}
+.calCell:hover:not(.blank){background:var(--cal-soft)}
+.calCell.blank{background:var(--cal-soft);opacity:.5;cursor:default}
+.calCell.weekend{background:var(--cal-soft)}
+.calNum{align-self:flex-start;display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;font-size:12px;font-weight:700}
+.calCell.isToday .calNum{background:#08804f;color:#fff}
+.calCell.hNac .calNum{color:#d9591f}
+.calCell.hNac::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#d9591f}
+.calCell.conflict::after{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 16px 16px 0;border-color:transparent #dc2626 transparent transparent}
+.calCell.picked{box-shadow:inset 0 0 0 2px #1fb575}
+.calHol,.calEv{display:block;font-size:10.5px;line-height:1.3;padding:2px 6px;border-radius:5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calHol.nac{background:#c2410c}.calHol.mun{background:#2563eb}
 .calEv{background:#08804f}.calEv.t-folga{background:#7c3aed}.calEv.t-ausencia{background:#b45309}.calEv.t-evento{background:#475569}
-.calMore{font-size:11px;opacity:.7}
-.calSide{display:grid;gap:12px}.calCard{border:1px solid var(--line,#2a3138);border-radius:12px;padding:12px;display:grid;gap:8px}
-.calCard h3{margin:0;font-size:14px}.calItem{display:grid;text-align:left;background:rgba(127,127,127,.1);border:0;color:inherit;border-radius:8px;padding:8px;cursor:pointer;font:inherit}
-.calItem small,.muted{opacity:.7;font-size:12px}.calLine{margin:0;font-size:13px}.calLine b{color:#fff;padding:1px 5px;border-radius:4px;margin-right:6px;font-size:12px}
-.calLine.mun b{background:#2563eb}.calWarn{margin:0;font-size:13px;color:#dc2626;font-weight:600}
-.calTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:980px){.calLayout{grid-template-columns:1fr}.calCell{min-height:64px}.calHol,.calEv{font-size:0;padding:0;height:6px}.calNav h2{min-width:0;font-size:17px}}
+.calMore{font-size:10.5px;color:var(--cal-dim);padding-left:4px}
+.calSide{display:flex;flex-direction:column;gap:12px}
+.calCard{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--cal-line);border-radius:14px;background:var(--cal-bg)}
+.calCard h3{margin:0 0 2px;font-size:13px;font-weight:700}
+.calItem{display:flex;flex-direction:column;gap:2px;width:100%;padding:9px 10px;border:1px solid var(--cal-line);border-radius:9px;background:var(--cal-soft);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.calItem b{font-size:13px}.calItem small{font-size:11.5px;color:var(--cal-dim)}
+.calMuted{margin:0;font-size:12.5px;color:var(--cal-dim)}
+.calLine{display:flex;align-items:baseline;gap:8px;margin:0;font-size:12.5px}
+.calLine b{flex:none;min-width:26px;text-align:center;padding:1px 6px;border-radius:5px;font-size:11.5px;color:#fff}
+.calLine.nac b{background:#c2410c}.calLine.mun b{background:#2563eb}
+.calWarn{margin:0;font-size:12.5px;font-weight:600;color:#dc2626}
+.calTwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:980px){.calLayout{grid-template-columns:1fr}.calNav h2{min-width:0;flex:1;font-size:17px}.calCell{min-height:70px;padding:5px}.calHol,.calEv{font-size:0;height:6px;padding:0}.calBar{padding:12px}}
+
+/* V0.24 marcar como resolvida/realizada */
+.demandRow{grid-template-columns:minmax(280px,2.25fr) 120px minmax(130px,1fr) 100px 130px 104px !important}
+.solicitacaoTablePanel .tr{grid-template-columns:minmax(260px,2.3fr) 1fr 120px 1.1fr 100px 120px 80px !important}
+.moreActions button.doneBtn:hover{background:rgba(31,181,117,.18);color:#34f0a8;border-color:rgba(52,240,168,.4)}
+.moreActions button.doneBtn.on{background:#08804f;color:#fff;border-color:#08804f}
+.tr.isDone>span:first-child b{text-decoration:line-through;opacity:.6}
+.tr .status.st-realizada{background:rgba(56,201,131,.16);color:#59db9e}
+.app.light .tr .status.st-realizada{color:#1a794d}
+.calPage .userForm textarea{width:100%;background:#0e1318;color:inherit;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;font:inherit;resize:vertical}
+.app.light .calPage .userForm textarea{background:#fff;border-color:#cfd6dd}

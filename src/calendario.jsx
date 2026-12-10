@@ -8,7 +8,7 @@ const STATUS={planejada:'Planejada',aprovada:'Aprovada',cancelada:'Cancelada'};
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const fmt=d=>d?d.split('-').reverse().join('/'):'';
-const EMPTY={id:'',tipo:'ferias',pessoa_id:'',titulo:'',data_inicio:'',data_fim:'',status:'planejada',observacoes:''};
+const EMPTY={id:'',tipo:'ferias',funcionario:'',titulo:'',data_inicio:'',data_fim:'',status:'planejada',observacoes:''};
 
 export default function CalendarioManager({currentUser}){
  const today=new Date();const todayIso=iso(today.getFullYear(),today.getMonth()+1,today.getDate());
@@ -22,14 +22,13 @@ export default function CalendarioManager({currentUser}){
   setLoading(true);setError('');
   const [a,b]=await Promise.all([
    supabase.from('calendario_eventos').select('*').lte('data_inicio',last).gte('data_fim',first).neq('status','cancelada').order('data_inicio'),
-   supabase.from('profiles').select('id,full_name,job_title,status').eq('status','ativo').order('full_name')
+   Promise.resolve({data:[]})
   ]);
   if(a.error)setError('Não foi possível carregar o calendário. Verifique se o SQL da V0.24 foi executado e se você tem permissão.');
   setEvents(a.data||[]);setPeople(b.data||[]);setLoading(false);
  },[y,m]);
  useEffect(()=>{load()},[load]);
- const pname=id=>people.find(p=>p.id===id)?.full_name||'—';
- const pjob=id=>people.find(p=>p.id===id)?.job_title||'';
+ const pname=e=>e.funcionario||'—';
  const go=n=>{let nm=m+n,ny=y;if(nm<0){nm=11;ny--}if(nm>11){nm=0;ny++}setM(nm);setY(ny);setSelected(null)};
  const cells=useMemo(()=>{const lead=new Date(y,m,1).getDay();const dim=new Date(y,m+1,0).getDate();const c=[];for(let i=0;i<lead;i++)c.push(null);for(let d=1;d<=dim;d++)c.push(iso(y,m+1,d));while(c.length%7)c.push(null);return c},[y,m]);
  const onDay=d=>events.filter(e=>e.data_inicio<=d&&e.data_fim>=d);
@@ -38,11 +37,11 @@ export default function CalendarioManager({currentUser}){
  // conflito: 2+ férias ativas no mesmo dia
  const conflictDays=useMemo(()=>{const s=new Set();cells.forEach(d=>{if(d&&onDay(d).filter(e=>e.tipo==='ferias').length>1)s.add(d)});return s},[cells,events]);
  const openNew=(d)=>{setMsg('');setForm({...EMPTY,data_inicio:d||first,data_fim:d||first})};
- const openEdit=e=>{setMsg('');setForm({id:e.id,tipo:e.tipo,pessoa_id:e.pessoa_id||'',titulo:e.titulo,data_inicio:e.data_inicio,data_fim:e.data_fim,status:e.status,observacoes:e.observacoes||''})};
+ const openEdit=e=>{setMsg('');setForm({id:e.id,tipo:e.tipo,funcionario:e.funcionario||'',titulo:e.titulo,data_inicio:e.data_inicio,data_fim:e.data_fim,status:e.status,observacoes:e.observacoes||''})};
  const save=async ev=>{ev.preventDefault();setMsg('');
   if(form.data_fim<form.data_inicio){setMsg('A data final não pode ser anterior à inicial.');return}
-  const titulo=form.titulo.trim()||`${TIPOS[form.tipo]}${form.pessoa_id?' — '+pname(form.pessoa_id):''}`;
-  const row={tipo:form.tipo,pessoa_id:form.pessoa_id||null,titulo,data_inicio:form.data_inicio,data_fim:form.data_fim,status:form.status,observacoes:form.observacoes.trim()||null,updated_at:new Date().toISOString()};
+  const titulo=form.titulo.trim()||`${TIPOS[form.tipo]}${form.funcionario.trim()?' — '+form.funcionario.trim():''}`;
+  const row={tipo:form.tipo,funcionario:form.funcionario.trim()||null,titulo,data_inicio:form.data_inicio,data_fim:form.data_fim,status:form.status,observacoes:form.observacoes.trim()||null,updated_at:new Date().toISOString()};
   setBusy(true);
   const {error:er}=form.id?await supabase.from('calendario_eventos').update(row).eq('id',form.id):await supabase.from('calendario_eventos').insert(row);
   setBusy(false);
@@ -57,8 +56,8 @@ export default function CalendarioManager({currentUser}){
   <div className="calBar">
    <div className="calNav"><button className="secondary" onClick={()=>go(-1)} aria-label="Mês anterior">‹</button><h2>{MESES[m]} {y}</h2><button className="secondary" onClick={()=>go(1)} aria-label="Próximo mês">›</button><button className="secondary" onClick={()=>{setY(today.getFullYear());setM(today.getMonth())}}>Hoje</button></div>
    <div className="calTools">
-    <label className="calChk"><input type="checkbox" checked={showHol.nacional} onChange={e=>setShowHol({...showHol,nacional:e.target.checked})}/><i className="lg nac"/>Feriados nacionais</label>
-    <label className="calChk"><input type="checkbox" checked={showHol.mundial} onChange={e=>setShowHol({...showHol,mundial:e.target.checked})}/><i className="lg mun"/>Datas mundiais</label>
+    <label className="calChk"><input type="checkbox" checked={showHol.nacional} onChange={e=>setShowHol({...showHol,nacional:e.target.checked})}/><i className="calDot nac"/>Feriados nacionais</label>
+    <label className="calChk"><input type="checkbox" checked={showHol.mundial} onChange={e=>setShowHol({...showHol,mundial:e.target.checked})}/><i className="calDot mun"/>Datas mundiais</label>
     <button className="primary" onClick={()=>openNew()}><Ico name="plus" size={16}/> Lançar férias/ausência</button>
    </div>
   </div>
@@ -66,31 +65,31 @@ export default function CalendarioManager({currentUser}){
   <div className="calLayout">
    <div className="calGrid" role="grid" aria-label={`Calendário de ${MESES[m]} ${y}`}>
     {DOW.map(d=><div key={d} className="calDow">{d}</div>)}
-    {cells.map((d,i)=>{if(!d)return <div key={i} className="calCell empty"/>;
+    {cells.map((d,i)=>{if(!d)return <div key={i} className="calCell blank"/>;
      const hs=holsOn(d),ev=onDay(d),dow=new Date(d+'T12:00:00').getDay();
-     return <button key={d} type="button" onClick={()=>setSelected(d)} className={'calCell'+(d===todayIso?' today':'')+(dow===0||dow===6?' wk':'')+(hs.some(h=>h.kind==='nacional')?' hNac':'')+(conflictDays.has(d)?' conflict':'')+(selected===d?' sel':'')}>
+     return <button key={d} type="button" onClick={()=>setSelected(d)} className={'calCell'+(d===todayIso?' isToday':'')+(dow===0||dow===6?' weekend':'')+(hs.some(h=>h.kind==='nacional')?' hNac':'')+(conflictDays.has(d)?' conflict':'')+(selected===d?' picked':'')}>
       <span className="calNum">{Number(d.slice(8))}</span>
       {hs.slice(0,2).map(h=><span key={h.name} className={'calHol '+(h.kind==='nacional'?'nac':'mun')} title={h.name}>{h.name}</span>)}
-      {ev.slice(0,3).map(e=><span key={e.id} className={'calEv t-'+e.tipo} title={`${e.titulo}${e.pessoa_id?' · '+pname(e.pessoa_id):''}`}>{e.pessoa_id?pname(e.pessoa_id).split(' ')[0]:e.titulo}</span>)}
+      {ev.slice(0,3).map(e=><span key={e.id} className={'calEv t-'+e.tipo} title={`${e.titulo}${e.funcionario?' · '+e.funcionario:''}`}>{e.funcionario?e.funcionario.split(' ')[0]:e.titulo}</span>)}
       {ev.length>3&&<span className="calMore">+{ev.length-3}</span>}
      </button>})}
    </div>
    <aside className="calSide">
     {selected&&<div className="calCard"><h3>{fmt(selected)}</h3>
      {holsOn(selected).map(h=><p key={h.name} className={'calLine '+(h.kind==='nacional'?'nac':'mun')}>{h.kind==='nacional'?'Feriado nacional':'Data mundial'}: {h.name}</p>)}
-     {selEvents.map(e=><button key={e.id} className="calItem" onClick={()=>openEdit(e)}><b>{e.pessoa_id?pname(e.pessoa_id):e.titulo}</b><small>{TIPOS[e.tipo]} · {fmt(e.data_inicio)} a {fmt(e.data_fim)}</small></button>)}
-     {!selEvents.length&&!holsOn(selected).length&&<p className="muted">Sem lançamentos neste dia.</p>}
+     {selEvents.map(e=><button key={e.id} className="calItem" onClick={()=>openEdit(e)}><b>{e.funcionario||e.titulo}</b><small>{TIPOS[e.tipo]} · {fmt(e.data_inicio)} a {fmt(e.data_fim)}</small></button>)}
+     {!selEvents.length&&!holsOn(selected).length&&<p className="calMuted">Sem lançamentos neste dia.</p>}
      {conflictDays.has(selected)&&<p className="calWarn">Atenção: mais de uma pessoa em férias neste dia.</p>}
      <button className="secondary" onClick={()=>openNew(selected)}>Lançar neste dia</button></div>}
-    <div className="calCard"><h3>Férias do mês</h3>{loading?<p className="muted">Carregando…</p>:!upcoming.length?<p className="muted">Nenhuma férias neste mês.</p>:upcoming.map(e=><button key={e.id} className="calItem" onClick={()=>openEdit(e)}><b>{pname(e.pessoa_id)}</b><small>{pjob(e.pessoa_id)?pjob(e.pessoa_id)+' · ':''}{fmt(e.data_inicio)} a {fmt(e.data_fim)} · {STATUS[e.status]}</small></button>)}</div>
-    <div className="calCard"><h3>Feriados e datas do mês</h3>{!monthHols.length?<p className="muted">Nenhuma data neste mês.</p>:monthHols.map(h=><p key={h.date+h.name} className={'calLine '+(h.kind==='nacional'?'nac':'mun')}><b>{h.date.slice(8)}</b> {h.name}</p>)}</div>
+    <div className="calCard"><h3>Férias do mês</h3>{loading?<p className="calMuted">Carregando…</p>:!upcoming.length?<p className="calMuted">Nenhuma férias neste mês.</p>:upcoming.map(e=><button key={e.id} className="calItem" onClick={()=>openEdit(e)}><b>{pname(e)}</b><small>{fmt(e.data_inicio)} a {fmt(e.data_fim)} · {STATUS[e.status]}</small></button>)}</div>
+    <div className="calCard"><h3>Feriados e datas do mês</h3>{!monthHols.length?<p className="calMuted">Nenhuma data neste mês.</p>:monthHols.map(h=><p key={h.date+h.name} className={'calLine '+(h.kind==='nacional'?'nac':'mun')}><b>{h.date.slice(8)}</b> {h.name}</p>)}</div>
    </aside>
   </div>
   {form&&<div className="modalWrap" onClick={()=>setForm(null)}><div className="modal" style={{maxWidth:520}} onClick={e=>e.stopPropagation()}>
    <div className="modalHead"><div><h2>{form.id?'Editar lançamento':'Novo lançamento'}</h2><span>Férias da equipe e secretárias</span></div><button onClick={()=>setForm(null)}>×</button></div>
    <form className="userForm" onSubmit={save}>
     <label>Tipo<select value={form.tipo} onChange={e=>setForm({...form,tipo:e.target.value})}>{Object.entries(TIPOS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-    <label>Pessoa<select value={form.pessoa_id} onChange={e=>setForm({...form,pessoa_id:e.target.value})} required={form.tipo!=='evento'}><option value="">Selecione…</option>{people.map(p=><option key={p.id} value={p.id}>{p.full_name}{p.job_title?' — '+p.job_title:''}</option>)}</select></label>
+    <label>Funcionário<input value={form.funcionario} onChange={e=>setForm({...form,funcionario:e.target.value})} maxLength={120} required={form.tipo!=='evento'} placeholder="Digite o nome do funcionário" autoComplete="off"/></label>
     <label>Descrição (opcional)<input value={form.titulo} maxLength={160} onChange={e=>setForm({...form,titulo:e.target.value})}/></label>
     <div className="calTwo"><label>Início<input type="date" required value={form.data_inicio} onChange={e=>setForm({...form,data_inicio:e.target.value,data_fim:form.data_fim<e.target.value?e.target.value:form.data_fim})}/></label><label>Fim<input type="date" required min={form.data_inicio} value={form.data_fim} onChange={e=>setForm({...form,data_fim:e.target.value})}/></label></div>
     <label>Situação<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>{Object.entries(STATUS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>

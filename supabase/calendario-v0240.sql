@@ -6,7 +6,7 @@ alter table public.profiles add constraint profiles_job_title_len check (job_tit
 create table if not exists public.calendario_eventos (
   id uuid primary key default gen_random_uuid(),
   tipo text not null default 'ferias' check (tipo in ('ferias','folga','ausencia','evento')),
-  pessoa_id uuid references public.profiles(id) on delete set null,
+  funcionario text check (funcionario is null or char_length(funcionario) <= 120),
   titulo text not null check (char_length(titulo) between 2 and 160),
   data_inicio date not null,
   data_fim date not null,
@@ -17,6 +17,7 @@ create table if not exists public.calendario_eventos (
   updated_at timestamptz not null default now(),
   constraint calendario_datas check (data_fim >= data_inicio)
 );
+alter table public.calendario_eventos add column if not exists funcionario text;
 create index if not exists calendario_eventos_periodo on public.calendario_eventos (data_inicio, data_fim);
 alter table public.calendario_eventos enable row level security;
 
@@ -42,3 +43,8 @@ insert into public.user_permissions (user_id, module, can_view, can_create, can_
 select p.id, 'calendario', true, p.role in ('administrador','gestor'), p.role in ('administrador','gestor'), p.role in ('administrador','gestor')
 from public.profiles p
 where not exists (select 1 from public.user_permissions u where u.user_id=p.id and u.module='calendario');
+
+-- Solicitações: novo status 'realizada' (marcar como realizada). Demandas já possuem 'concluida'.
+alter table public.solicitacoes drop constraint if exists solicitacoes_status_check;
+alter table public.solicitacoes add constraint solicitacoes_status_check
+  check (status in ('nova','em_analise','aprovada','recusada','demanda_gerada','realizada'));
