@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
   const email = String(body?.email || '').trim().toLowerCase();
   const role = String(body?.role || 'colaborador');
   const password = String(body?.password || '');
+  const jobTitle = String(body?.job_title || '').trim().replace(/\s+/g, ' ').slice(0, 80);
 
   if (name.length < 2 || name.length > 120) return json({ error: 'Informe o nome (de 2 a 120 caracteres).' }, 400);
   if (email.length > 254 || !EMAIL_RE.test(email)) return json({ error: 'Informe um e-mail válido.' }, 400);
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
   }
 
   const { error: profileError } = await admin.from('profiles').upsert(
-    { id: data.user.id, full_name: name, email, role, status: 'ativo' },
+    { id: data.user.id, full_name: name, email, role, status: 'ativo', job_title: jobTitle || null },
     { onConflict: 'id' },
   );
   if (profileError) {

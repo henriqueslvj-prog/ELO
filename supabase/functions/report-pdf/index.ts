@@ -305,8 +305,10 @@ Deno.serve(async (req) => {
   if (secret) {
     try {
       const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { data: profile } = await admin.from('profiles').select('full_name,role').eq('id', report.created_by).maybeSingle();
-      if (profile) author = { name: profile.full_name, role: ROLES[profile.role] || profile.role || '' };
+      let { data: profile, error: pe } = await admin.from('profiles').select('full_name,role,job_title').eq('id', report.created_by).maybeSingle();
+      if (pe) { const r2 = await admin.from('profiles').select('full_name,role').eq('id', report.created_by).maybeSingle(); profile = r2.data as any; }
+      // Cargo cadastrado aparece abaixo do nome; sem cargo, usa o perfil de acesso.
+      if (profile) author = { name: profile.full_name, role: String((profile as any).job_title || '').trim() || ROLES[profile.role] || profile.role || '' };
     } catch { /* assinatura genérica */ }
   }
 
